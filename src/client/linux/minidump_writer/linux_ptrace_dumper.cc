@@ -185,6 +185,12 @@ bool LinuxPtraceDumper::CopyFromProcess(void* dest, pid_t child,
   return true;
 }
 
+bool LinuxPtraceDumper::IsReadable(const void* address) {
+  unsigned long word;
+  return sys_ptrace(PTRACE_PEEKDATA, pid_, const_cast<void*>(address),
+                    &word) != -1;
+}
+
 // This read VFP registers via either PTRACE_GETREGSET or PTRACE_GETREGS
 #if defined(__arm__)
 static bool ReadVFPRegistersArm32(pid_t tid, struct iovec* io) {

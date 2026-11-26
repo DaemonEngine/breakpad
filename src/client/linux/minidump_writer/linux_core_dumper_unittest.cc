@@ -50,7 +50,8 @@ class LinuxCoreDumperTest : public testing::Test {
 
 TEST_F(LinuxCoreDumperTest, GetMappingAbsolutePath) {
   const LinuxCoreDumper dumper(getpid(), "core", "/tmp", "/mnt/root");
-  const MappingInfo mapping = {0, 0, {0, 0}, 0, false, "/usr/lib/libc.so"};
+  MappingInfo mapping = {};
+  strncpy(mapping.name, "/usr/lib/libc.so", sizeof(mapping.name) - 1);
 
   char path[PATH_MAX];
   dumper.GetMappingAbsolutePath(mapping, path);
