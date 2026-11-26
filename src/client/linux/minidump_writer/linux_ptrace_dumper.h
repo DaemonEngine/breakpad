@@ -58,6 +58,12 @@ class LinuxPtraceDumper : public LinuxDumper {
   virtual bool CopyFromProcess(void* dest, pid_t child, const void* src,
                                size_t length);
 
+  // Implements LinuxDumper::IsReadable().
+  // Tries to read the word at |address| with ptrace. Note that ptrace can
+  // read a PROT_NONE page (it reads as zeros), so this doesn't replace
+  // checking the mapping's permissions.
+  virtual bool IsReadable(pid_t child, const void* address);
+
   // Implements LinuxDumper::GetThreadInfoByIndex().
   // Reads information about the |index|-th thread of |threads_|.
   // Returns true on success. One must have called |ThreadsSuspend| first.
