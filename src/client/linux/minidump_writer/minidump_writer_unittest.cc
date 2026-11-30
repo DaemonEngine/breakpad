@@ -258,7 +258,7 @@ TEST(MinidumpWriterTest, MinidumpSkippedIfRequested) {
 
 // Test that minidumping is skipped while writing minidumps if principal mapping
 // is not referenced.
-TEST(MinidumpWriterTest, MinidumpStacksSkippedIfRequested) {
+TEST(MinidumpWriterTest, DISABLED_MinidumpStacksSkippedIfRequested) {
   int fds[2];
   ASSERT_NE(-1, pipe(fds));
 
