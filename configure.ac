@@ -179,6 +179,17 @@ AC_ARG_ENABLE([upload_tools],
 
 AM_CONDITIONAL([ENABLE_UPLOAD_TOOLS], [test "x$enable_upload_tools" = "xyes"])
 
+AC_ARG_ENABLE([zlib-upload],
+    [AS_HELP_STRING([--enable-zlib-upload],
+                    [Enable zlib usage in the upload tools, requires --enable-zlib])],
+    [enable_zlib_upload=$enableval],
+    [enable_zlib_upload=no])
+
+if test "x$enable_zlib_upload" = "xyes"; then
+  AC_DEFINE([HAVE_LIBZ_UPLOAD], [1],
+            [Define if zlib is enabled for the upload tool])
+fi
+
 AC_ARG_ENABLE(system-test-libs,
               AS_HELP_STRING([--enable-system-test-libs],
                              [Use gtest/gmock/etc... from the system instead ]
