@@ -72,7 +72,9 @@ jobs:
             configure_options: --host=aarch64-w64-mingw32 --enable-static-mingw
           - name: macOS amd64 AppleClang
             vm_image: macos-15-intel
-            brew_packages: autoconf automake libtool zstd
+            # Do not use zstd to avoid building the CMake dependency which takes 20 minutes to build.
+            brew_packages: autoconf automake libtool
+            configure_options: --disable-zstd
             nproc_command: sysctl -n hw.logicalcpu
           - name: macOS arm64 AppleClang
             vm_image: macos-15
