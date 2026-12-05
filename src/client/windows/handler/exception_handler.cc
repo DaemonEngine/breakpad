@@ -37,6 +37,7 @@
 #include <stdio.h>
 
 #include <algorithm>
+#include <csignal>
 #include <memory>
 
 #include "client/windows/common/ipc_protocol.h"
@@ -166,6 +167,7 @@ void ExceptionHandler::Initialize(
   previous_filter_ = nullptr;
   previous_iph_ = nullptr;
   previous_pch_ = nullptr;
+  previous_sigabrt_ = nullptr;
   handler_thread_ = nullptr;
   is_shutdown_ = false;
   handler_start_semaphore_ = nullptr;
@@ -288,6 +290,14 @@ void ExceptionHandler::Initialize(
 
     if (handler_types & HANDLER_PURECALL)
       previous_pch_ = _set_purecall_handler(HandlePureVirtualCall);
+
+    if (handler_types & HANDLER_ABORT) {
+      previous_sigabrt_ = reinterpret_cast<void*>(std::signal(SIGABRT, HandleAbort));
+      if (previous_sigabrt_ == reinterpret_cast<void*>(SIG_DFL) ||
+          previous_sigabrt_ == reinterpret_cast<void*>(SIG_IGN)) {
+          previous_sigabrt_ = nullptr;
+      }
+    }
 
     LeaveCriticalSection(&handler_stack_critical_section_);
   }
@@ -689,6 +699,52 @@ void ExceptionHandler::HandlePureVirtualCall() {
   // or passed it on to another handler.  "Swallow" it by exiting, paralleling
   // the behavior of "swallowing" exceptions.
   exit(0);
+}
+
+// static
+void ExceptionHandler::HandleAbort(int) {
+  AutoExceptionHandler auto_exception_handler;
+  ExceptionHandler* current_handler = auto_exception_handler.get_handler();
+
+  MDRawAssertionInfo assertion;
+  memset(&assertion, 0, sizeof(assertion));
+  assertion.type = MD_ASSERTION_INFO_TYPE_ABORT;
+
+  // Make up an exception record for the current thread and CPU context
+  // to make it possible for the crash processor to classify these
+  // as do regular crashes, and to make it humane for developers to
+  // analyze them.
+  EXCEPTION_RECORD exception_record = {};
+  CONTEXT exception_context = {};
+  EXCEPTION_POINTERS exception_ptrs = { &exception_record, &exception_context };
+
+  ::RtlCaptureContext(&exception_context);
+
+  exception_record.ExceptionCode = STATUS_NONCONTINUABLE_EXCEPTION;
+
+  bool success = false;
+  // In case of out-of-process dump generation, directly call
+  // WriteMinidumpWithException since there is no separate thread running.
+  if (current_handler->IsOutOfProcess()) {
+    success = current_handler->WriteMinidumpWithException(
+        GetCurrentThreadId(),
+        &exception_ptrs,
+        &assertion);
+  } else {
+    success = current_handler->WriteMinidumpOnHandlerThread(&exception_ptrs,
+                                                            &assertion);
+  }
+
+  if (success) {
+  // Natural abort() return codes
+#ifdef _MSC_VER
+    std::_Exit(0xC0000409);
+#else
+    std::_Exit(3);
+#endif
+  } else if (current_handler->previous_sigabrt_) {
+    (reinterpret_cast<void(*)(int)>(current_handler->previous_sigabrt_))(SIGABRT);
+  }
 }
 
 bool ExceptionHandler::WriteMinidumpOnHandlerThread(

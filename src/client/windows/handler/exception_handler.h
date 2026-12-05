@@ -157,9 +157,11 @@ class ExceptionHandler {
     // MinGW note: _set_purecall_handler is a no-op. Anyway GCC probably doesn't
     // provide a special hook for this situation.
     HANDLER_PURECALL = 1 << 2,           // _set_purecall_handler
+    HANDLER_ABORT = 1 << 3,              // std::signal(SIGABRT, ...)
     HANDLER_ALL = HANDLER_EXCEPTION |
                   HANDLER_INVALID_PARAMETER |
-                  HANDLER_PURECALL
+                  HANDLER_PURECALL |
+                  HANDLER_ABORT
   };
 
   // Creates a new ExceptionHandler instance to handle writing minidumps.
@@ -339,6 +341,9 @@ class ExceptionHandler {
   // function is called.
   static void HandlePureVirtualCall();
 
+  // Callback for abort().
+  static void HandleAbort(int /*signal*/);
+
   // This is called on the exception thread or on another thread that
   // the user wishes to produce a dump from.  It calls
   // WriteMinidumpWithException on the handler thread, avoiding stack
@@ -439,6 +444,8 @@ class ExceptionHandler {
   // The CRT allows you to override the default handler for pure
   // virtual function calls.
   _purecall_handler previous_pch_;
+
+  void* previous_sigabrt_;
 
   // The exception handler thread.
   HANDLE handler_thread_;

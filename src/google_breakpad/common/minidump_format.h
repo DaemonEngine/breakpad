@@ -1046,7 +1046,11 @@ typedef enum {
 
   /* Used for assertions that would be raised by the MSVC CRT but are
    * directed to a pure virtual call handler instead. */
-  MD_ASSERTION_INFO_TYPE_PURE_VIRTUAL_CALL
+  MD_ASSERTION_INFO_TYPE_PURE_VIRTUAL_CALL,
+
+  /* DAEB : Daemon Breakpad */
+  /* abort() (only used on Windows) */
+  MD_ASSERTION_INFO_TYPE_ABORT = 0xDAEB01,
 } MDAssertionInfoData;
 
 /* These structs are used to store the DSO debug data in Linux minidumps,
