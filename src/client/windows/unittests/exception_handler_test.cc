@@ -33,6 +33,7 @@
 #include "client/windows/unittests/exception_handler_test.h"
 
 #include <assert.h>
+#include <stdlib.h>
 #include <windows.h>
 #include <dbghelp.h>
 #include <strsafe.h>
@@ -95,6 +96,7 @@ class ExceptionHandlerTest : public ::testing::Test {
 
   void DoCrashInvalidParameter();
   void DoCrashPureVirtualCall();
+  void DoCrashAbort();
 
   // Utility function to test for a path's existence.
   static BOOL DoesPathExist(const TCHAR* path_name);
@@ -251,6 +253,21 @@ void ExceptionHandlerTest::DoCrashPureVirtualCall() {
   }
 }
 
+void ExceptionHandlerTest::DoCrashAbort() {
+  google_breakpad::ExceptionHandler* exc =
+      new google_breakpad::ExceptionHandler(
+          temp_path_, nullptr, nullptr, nullptr,
+          google_breakpad::ExceptionHandler::HANDLER_ABORT,
+          kFullDumpType, kPipeName, nullptr);
+
+  // Although this is executing in the child process of the death test,
+  // if it's not true we'll still get an error rather than the crash
+  // being expected.
+  ASSERT_TRUE(exc->IsOutOfProcess());
+
+  abort();
+}
+
 #if defined(_MSC_VER) || __GNUC__ > 13
 // This test validates that the minidump is written correctly.
 TEST_F(ExceptionHandlerTest, InvalidParameterMiniDumpTest) {
@@ -397,6 +414,51 @@ TEST_F(ExceptionHandlerTest, PureVirtualCallMiniDumpTest) {
   EXPECT_FALSE(full.HasStream(TokenStream));
 }
 #endif  // _MSC_VER
+
+TEST_F(ExceptionHandlerTest, AbortMiniDumpTest) {
+  ASSERT_TRUE(DoesPathExist(temp_path_));
+  wstring dump_path(temp_path_);
+  google_breakpad::CrashGenerationServer server(
+      kPipeName, nullptr, nullptr, nullptr, ClientDumpCallback, nullptr,
+      nullptr, nullptr, nullptr, nullptr, true, &dump_path);
+
+  ASSERT_TRUE(dump_file.empty() && full_dump_file.empty());
+
+#ifdef _MSC_VER
+  constexpr int kAbortExit = 0xC0000409;
+#else
+  constexpr int kAbortExit = 3;
+#endif
+
+  // This HAS to be EXPECT_, because when this test case is executed in the
+  // child process, the server registration will fail due to the named pipe
+  // being the same.
+  EXPECT_TRUE(server.Start());
+  EXPECT_EXIT(DoCrashAbort(), ::testing::ExitedWithCode(kAbortExit), "");
+  ASSERT_TRUE(!dump_file.empty() && !full_dump_file.empty());
+  ASSERT_TRUE(DoesPathExist(dump_file.c_str()));
+  ASSERT_TRUE(DoesPathExist(full_dump_file.c_str()));
+
+  // Verify the dump for infos.
+  DumpAnalysis mini(dump_file);
+  DumpAnalysis full(full_dump_file);
+
+  // The dump should have all of these streams.
+  EXPECT_TRUE(mini.HasStream(ThreadListStream));
+  EXPECT_TRUE(full.HasStream(ThreadListStream));
+  EXPECT_TRUE(mini.HasStream(ModuleListStream));
+  EXPECT_TRUE(full.HasStream(ModuleListStream));
+  EXPECT_TRUE(mini.HasStream(ExceptionStream));
+  EXPECT_TRUE(full.HasStream(ExceptionStream));
+  EXPECT_TRUE(mini.HasStream(SystemInfoStream));
+  EXPECT_TRUE(full.HasStream(SystemInfoStream));
+  EXPECT_TRUE(mini.HasStream(MiscInfoStream));
+  EXPECT_TRUE(full.HasStream(MiscInfoStream));
+  EXPECT_TRUE(mini.HasStream(HandleDataStream));
+  EXPECT_TRUE(full.HasStream(HandleDataStream));
+
+  // All right that's enough. Spare me the rest of the assertion spam.
+}
 
 // Test that writing a minidump produces a valid minidump containing
 // some expected structures.
