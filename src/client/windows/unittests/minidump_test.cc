@@ -142,7 +142,7 @@ bool HasFileInfo(const std::wstring& file_path) {
   const wchar_t* path = file_path.c_str();
   DWORD length = ::GetFileVersionInfoSize(path, &dummy);
   if (length == 0)
-    return nullptr;
+    return false;
 
   void* data = calloc(length, 1);
   if (!data)
@@ -181,7 +181,7 @@ TEST_F(MinidumpTest, Version) {
                                   dbg_help_file,
                                   sizeof(dbg_help_file) /
                                       sizeof(*dbg_help_file)));
-  ASSERT_TRUE(HasFileInfo(std::wstring(dbg_help_file)) != nullptr);
+  ASSERT_TRUE(HasFileInfo(std::wstring(dbg_help_file)));
 
 //  LOG(INFO) << "DbgHelp.dll version: " << file_info->file_version();
 }
