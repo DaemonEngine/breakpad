@@ -295,18 +295,14 @@ endif LINUX_HOST
 #
 if !DISABLE_TOOLS
 
+check_PROGRAMS += \
+	src/common/dumper_unittest \
+	src/common/mac/macho_reader_unittest
+
 bin_PROGRAMS += \
 	src/tools/linux/dump_syms/dump_syms \
-	src/tools/windows/dump_syms_dwarf/dump_syms_dwarf
-
-check_PROGRAMS += \
-	src/common/dumper_unittest
-
-bin_PROGRAMS += \
+	src/tools/windows/dump_syms_dwarf/dump_syms_dwarf \
 	src/tools/mac/dump_syms/dump_syms_mac
-
-check_PROGRAMS += \
-	src/common/mac/macho_reader_unittest
 
 if LINUX_HOST
 
@@ -727,7 +723,7 @@ src_tools_linux_dump_syms_dump_syms_CXXFLAGS = \
 src_tools_linux_dump_syms_dump_syms_LDADD = \
 	$(RUSTC_DEMANGLE_LIBS) \
 	$(ZSTD_CFLAGS) \
-    $(SOCKET_LIBS) \
+	$(SOCKET_LIBS) \
 	-lz
 
 src_tools_linux_md2core_minidump_2_core_SOURCES = \
