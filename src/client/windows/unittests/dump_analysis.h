@@ -83,10 +83,10 @@ class DumpAnalysis {
  protected:
   void EnsureDumpMapped();
 
+  std::wstring dump_file_;
+  void* dump_file_view_;
   HANDLE dump_file_mapping_;
   HANDLE dump_file_handle_;
-  void* dump_file_view_;
-  std::wstring dump_file_;
 
  private:
   // This is the implementation of GetStream<>.
