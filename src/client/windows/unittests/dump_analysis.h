@@ -33,7 +33,7 @@
 
 // Convenience to get to the PEB pointer in a TEB.
 struct FakeTEB {
-  char dummy[0x30];
+  void* dummy[12];
   void* peb;
 };
 
@@ -70,10 +70,6 @@ class DumpAnalysis {
 
   template <class StructureType>
   bool HasMemory(ULONG64 address, StructureType** structure = nullptr) const {
-    // We can't cope with 64 bit addresses for now.
-    if (address > 0xFFFFFFFFUL)
-      return false;
-
     return HasMemory(reinterpret_cast<void*>(address), structure);
   }
 
@@ -87,10 +83,10 @@ class DumpAnalysis {
  protected:
   void EnsureDumpMapped();
 
+  std::wstring dump_file_;
+  void* dump_file_view_;
   HANDLE dump_file_mapping_;
   HANDLE dump_file_handle_;
-  void* dump_file_view_;
-  std::wstring dump_file_;
 
  private:
   // This is the implementation of GetStream<>.

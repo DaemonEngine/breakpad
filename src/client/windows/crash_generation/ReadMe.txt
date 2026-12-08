@@ -15,6 +15,8 @@
                | go into CONNECTING state.
                | If connection is done synchronously, go into CONNECTED
                | state.
+               | If the client disconnected before the server could
+               | connect, go into DISCONNECTING state.
                | For any unexpected problems, go into ERROR state.
 -------------------------------------------------------------------------
  CONNECTING    | Get the result of async connection request.

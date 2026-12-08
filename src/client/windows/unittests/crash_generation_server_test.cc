@@ -223,8 +223,8 @@ class CrashGenerationServerTest : public ::testing::Test {
 
     ASSERT_TRUE(WriteFile(pipe,
                           &ack_msg,
-                          SEND_INVALID_ACK ?
-                            sizeof(ack_msg) : sizeof(ack_msg) / 2,
+                          fault_type == SEND_INVALID_ACK ?
+                            sizeof(ack_msg) / 2 : sizeof(ack_msg),
                           &bytes_count,
                           nullptr));
 
@@ -256,11 +256,11 @@ class CrashGenerationServerTest : public ::testing::Test {
       OnClientUploadRequested(crash_id);
   }
 
+  google_breakpad::CrashGenerationServer crash_generation_server_;
+
   DWORD thread_id_;
   EXCEPTION_POINTERS* exception_pointers_;
   MDRawAssertionInfo assert_info_;
-
-  google_breakpad::CrashGenerationServer crash_generation_server_;
 };
 
 TEST_F(CrashGenerationServerTest, PingServerTest) {

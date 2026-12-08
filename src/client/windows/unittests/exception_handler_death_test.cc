@@ -344,7 +344,7 @@ TEST_F(ExceptionHandlerDeathTest, InstructionPointerMemory) {
 
   // Get some executable memory.
   const uint32_t kMemorySize = 256;  // bytes
-  const int kOffset = kMemorySize / 2;
+  const uint32_t kOffset = kMemorySize / 2;
   // This crashes with SIGILL on x86/x86-64/arm.
   const unsigned char instructions[] = { 0xff, 0xff, 0xff, 0xff };
   char* memory = reinterpret_cast<char*>(VirtualAlloc(nullptr,
