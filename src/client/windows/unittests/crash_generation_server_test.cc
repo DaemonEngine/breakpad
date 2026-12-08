@@ -256,11 +256,11 @@ class CrashGenerationServerTest : public ::testing::Test {
       OnClientUploadRequested(crash_id);
   }
 
+  google_breakpad::CrashGenerationServer crash_generation_server_;
+
   DWORD thread_id_;
   EXCEPTION_POINTERS* exception_pointers_;
   MDRawAssertionInfo assert_info_;
-
-  google_breakpad::CrashGenerationServer crash_generation_server_;
 };
 
 TEST_F(CrashGenerationServerTest, PingServerTest) {
