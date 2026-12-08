@@ -173,7 +173,8 @@ bool DumpAnalysis::HasMemoryImpl(const void* addr_in, size_t structuresize,
         // The start address falls in the range, and the end address is
         // in bounds, return a pointer to the structure if requested.
         if (structure != nullptr)
-          *structure = RVA_TO_ADDR(dump_file_view_, curr_rva);
+          *structure = RVA_TO_ADDR(dump_file_view_,
+                                   curr_rva + (address - range_start));
 
         return true;
       }
