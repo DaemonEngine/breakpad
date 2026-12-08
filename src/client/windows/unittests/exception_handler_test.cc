@@ -39,6 +39,10 @@
 #include <objbase.h>
 #include <shellapi.h>
 
+#ifndef _MSC_VER
+# include <wchar.h>
+#endif
+
 #include <string>
 
 #include "breakpad_googletest_includes.h"
@@ -195,7 +199,11 @@ void ExceptionHandlerTest::DoCrashInvalidParameter() {
   // if it's not true we'll still get an error rather than the crash
   // being expected.
   ASSERT_TRUE(exc->IsOutOfProcess());
+#if __GNUC__ > 13
+  wcstok_s(nullptr, nullptr, nullptr);
+#else
   printf(nullptr);
+#endif
 }
 
 struct PureVirtualCall;
@@ -243,9 +251,7 @@ void ExceptionHandlerTest::DoCrashPureVirtualCall() {
   }
 }
 
-// Invalid handler and pure virtual flags are no-op on MinGW
-#ifdef _MSC_VER
-
+#if defined(_MSC_VER) || __GNUC__ > 13
 // This test validates that the minidump is written correctly.
 TEST_F(ExceptionHandlerTest, InvalidParameterMiniDumpTest) {
   ASSERT_TRUE(DoesPathExist(temp_path_));
@@ -316,8 +322,10 @@ TEST_F(ExceptionHandlerTest, InvalidParameterMiniDumpTest) {
   EXPECT_FALSE(mini.HasStream(TokenStream));
   EXPECT_FALSE(full.HasStream(TokenStream));
 }
+#endif  // defined(_MSC_VER) || __GNUC__ > 13
 
-
+// Pure virtual flag is a no-op on MinGW
+#ifdef _MSC_VER
 // This test validates that the minidump is written correctly.
 TEST_F(ExceptionHandlerTest, PureVirtualCallMiniDumpTest) {
   ASSERT_TRUE(DoesPathExist(temp_path_));
@@ -388,7 +396,6 @@ TEST_F(ExceptionHandlerTest, PureVirtualCallMiniDumpTest) {
   EXPECT_FALSE(mini.HasStream(TokenStream));
   EXPECT_FALSE(full.HasStream(TokenStream));
 }
-
 #endif  // _MSC_VER
 
 // Test that writing a minidump produces a valid minidump containing

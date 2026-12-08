@@ -150,10 +150,9 @@ class ExceptionHandler {
   enum HandlerType {
     HANDLER_NONE = 0,
     HANDLER_EXCEPTION = 1 << 0,          // SetUnhandledExceptionFilter
-    // MinGW note: implementation is ifdef'd out. It could be enabled, but as of
-    // MinGW 16 the sole function that calls MinGW's handler is wcstok_s, so it
-    // wouldn't be too useful. (It would be more useful to call MSVCRT/UCRT's
-    // _set_invalid_parameter_handler).
+    // MinGW note: this is not really useful, since as of MinGW 16 the sole function
+    // that calls MinGW's handler is wcstok_s. (It would be more useful to call
+    // MSVCRT/UCRT's _set_invalid_parameter_handler).
     HANDLER_INVALID_PARAMETER = 1 << 1,  // _set_invalid_parameter_handler
     // MinGW note: _set_purecall_handler is a no-op. Anyway GCC probably doesn't
     // provide a special hook for this situation.
@@ -325,7 +324,6 @@ class ExceptionHandler {
   // Signals the exception handler thread to handle the exception.
   static LONG WINAPI HandleException(EXCEPTION_POINTERS* exinfo);
 
-#if _MSC_VER >= 1400  // MSVC 2005/8
   // This function will be called by some CRT functions when they detect
   // that they were passed an invalid parameter.  Note that in _DEBUG builds,
   // the CRT may display an assertion dialog before calling this function,
@@ -336,7 +334,6 @@ class ExceptionHandler {
                                      const wchar_t* file,
                                      unsigned int line,
                                      uintptr_t reserved);
-#endif  // _MSC_VER >= 1400
 
   // This function will be called by the CRT when a pure virtual
   // function is called.
@@ -433,13 +430,11 @@ class ExceptionHandler {
   // that there is no previous unhandled exception filter.
   LPTOP_LEVEL_EXCEPTION_FILTER previous_filter_;
 
-#if _MSC_VER >= 1400  // MSVC 2005/8
   // Beginning in VC 8, the CRT provides an invalid parameter handler that will
   // be called when some CRT functions are passed invalid parameters.  In
   // earlier CRTs, the same conditions would cause unexpected behavior or
   // crashes.
   _invalid_parameter_handler previous_iph_;
-#endif  // _MSC_VER >= 1400
 
   // The CRT allows you to override the default handler for pure
   // virtual function calls.
