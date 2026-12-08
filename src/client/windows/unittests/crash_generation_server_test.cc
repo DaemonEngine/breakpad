@@ -223,8 +223,8 @@ class CrashGenerationServerTest : public ::testing::Test {
 
     ASSERT_TRUE(WriteFile(pipe,
                           &ack_msg,
-                          SEND_INVALID_ACK ?
-                            sizeof(ack_msg) : sizeof(ack_msg) / 2,
+                          fault_type == SEND_INVALID_ACK ?
+                            sizeof(ack_msg) / 2 : sizeof(ack_msg),
                           &bytes_count,
                           nullptr));
 
