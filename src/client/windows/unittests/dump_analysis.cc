@@ -99,14 +99,14 @@ bool DumpAnalysis::HasTebs() const {
 bool DumpAnalysis::HasPeb() const {
   MINIDUMP_THREAD_LIST* thread_list = nullptr;
   size_t thread_list_size = GetStream(ThreadListStream, &thread_list);
-
-  if (thread_list_size > 0 && thread_list != nullptr &&
-      thread_list->NumberOfThreads > 0) {
-    FakeTEB* teb = nullptr;
-    if (!HasMemory(thread_list->Threads[0].Teb, &teb))
-      return false;
-
-    return HasMemory(teb->peb);
+  if (thread_list_size > 0 && thread_list != nullptr) {
+    for (ULONG i = 0; i < thread_list->NumberOfThreads; i++) {
+      FakeTEB* teb = nullptr;
+      if (!HasMemory(thread_list->Threads[i].Teb, &teb))
+        return false;
+      if (teb->peb != 0)
+        return HasMemory(teb->peb);
+    }
   }
 
   return false;
