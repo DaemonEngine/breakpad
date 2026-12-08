@@ -40,13 +40,6 @@
 
 namespace {
 
-// It seems a few bells and whistles aren't available with MinGW.
-#ifdef _MSC_VER
-const bool kUsingMsvc = true;
-#else
-const bool kUsingMsvc = false;
-#endif
-
 constexpr bool kUsing32BitArch = sizeof(void*) == 4;
 
 // Minidump with stacks, PEB, TEB, and unloaded module list.
@@ -268,8 +261,8 @@ TEST_F(MinidumpTest, LargerDump) {
   EXPECT_TRUE(mini.HasMemory(this));
 
   // We expect PEB and TEBs in this dump.
-  EXPECT_EQ(mini.HasTebs(), kUsingMsvc);
-  EXPECT_EQ(mini.HasPeb(), kUsingMsvc);
+  EXPECT_TRUE(mini.HasTebs());
+  EXPECT_TRUE(mini.HasPeb());
 
   EXPECT_FALSE(mini.HasStream(ThreadExListStream));
   EXPECT_FALSE(mini.HasStream(Memory64ListStream));
@@ -313,8 +306,8 @@ TEST_F(MinidumpTest, FullDump) {
   EXPECT_TRUE(full.HasMemory(this));
 
   // We expect PEB and TEBs in this dump.
-  EXPECT_EQ(mini.HasTebs(), kUsingMsvc);
-  EXPECT_EQ(mini.HasPeb(), kUsingMsvc);
+  EXPECT_TRUE(mini.HasTebs());
+  EXPECT_TRUE(mini.HasPeb());
 
   EXPECT_TRUE(mini.HasStream(MemoryListStream));
   EXPECT_TRUE(full.HasStream(Memory64ListStream));
