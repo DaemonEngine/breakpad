@@ -328,6 +328,11 @@ void CrashGenerationServer::HandleInitialState() {
       EnterStateImmediately(IPC_SERVER_STATE_CONNECTED);
       break;
 
+    case ERROR_NO_DATA:
+      // The client disconnected already before we could respond.
+      EnterStateImmediately(IPC_SERVER_STATE_DISCONNECTING);
+      break;
+
     default:
       EnterErrorState();
       break;
