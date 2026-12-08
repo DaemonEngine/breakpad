@@ -47,6 +47,8 @@ const bool kUsingMsvc = true;
 const bool kUsingMsvc = false;
 #endif
 
+constexpr bool kUsing32BitArch = sizeof(void*) == 4;
+
 // Minidump with stacks, PEB, TEB, and unloaded module list.
 const MINIDUMP_TYPE kSmallDumpType = static_cast<MINIDUMP_TYPE>(
     MiniDumpWithProcessThreadData |  // Get PEB and TEB.
@@ -203,7 +205,7 @@ TEST_F(MinidumpTest, Normal) {
   EXPECT_FALSE(mini.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(mini.HasStream(HandleDataStream));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(UnloadedModuleListStream));
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
@@ -231,15 +233,15 @@ TEST_F(MinidumpTest, SmallDump) {
   EXPECT_TRUE(mini.HasStream(MiscInfoStream));
 
   // We expect PEB and TEBs in this dump.
-  EXPECT_EQ(mini.HasTebs(), kUsingMsvc);
-  EXPECT_EQ(mini.HasPeb(), kUsingMsvc);
+  EXPECT_TRUE(mini.HasTebs());
+  EXPECT_TRUE(mini.HasPeb());
 
   EXPECT_FALSE(mini.HasStream(ThreadExListStream));
   EXPECT_FALSE(mini.HasStream(Memory64ListStream));
   EXPECT_FALSE(mini.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(mini.HasStream(HandleDataStream));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
   EXPECT_FALSE(mini.HasStream(HandleOperationListStream));
@@ -274,7 +276,7 @@ TEST_F(MinidumpTest, LargerDump) {
   EXPECT_FALSE(mini.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(mini.HasStream(HandleDataStream));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
   EXPECT_FALSE(mini.HasStream(HandleOperationListStream));
@@ -327,8 +329,8 @@ TEST_F(MinidumpTest, FullDump) {
   EXPECT_FALSE(full.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(full.HasStream(CommentStreamW));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
-  EXPECT_FALSE(full.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
+  EXPECT_EQ(full.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(full.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
