@@ -66,6 +66,8 @@ namespace {
 using std::wstring;
 using namespace google_breakpad;
 
+constexpr bool kUsing32BitArch = sizeof(void*) == 4;
+
 const wchar_t kPipeName[] = L"\\\\.\\pipe\\BreakpadCrashTest\\TestCaseServer";
 const char kSuccessIndicator[] = "success";
 const char kFailureIndicator[] = "failure";
@@ -303,8 +305,8 @@ TEST_F(ExceptionHandlerTest, InvalidParameterMiniDumpTest) {
   EXPECT_FALSE(full.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(full.HasStream(CommentStreamW));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
-  EXPECT_FALSE(full.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
+  EXPECT_EQ(full.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(full.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
@@ -375,8 +377,8 @@ TEST_F(ExceptionHandlerTest, PureVirtualCallMiniDumpTest) {
   EXPECT_FALSE(full.HasStream(CommentStreamA));
   EXPECT_FALSE(mini.HasStream(CommentStreamW));
   EXPECT_FALSE(full.HasStream(CommentStreamW));
-  EXPECT_FALSE(mini.HasStream(FunctionTableStream));
-  EXPECT_FALSE(full.HasStream(FunctionTableStream));
+  EXPECT_EQ(mini.HasStream(FunctionTableStream), !kUsing32BitArch);
+  EXPECT_EQ(full.HasStream(FunctionTableStream), !kUsing32BitArch);
   EXPECT_FALSE(mini.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(full.HasStream(MemoryInfoListStream));
   EXPECT_FALSE(mini.HasStream(ThreadInfoListStream));
