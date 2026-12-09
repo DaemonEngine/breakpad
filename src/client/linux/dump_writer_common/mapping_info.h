@@ -58,6 +58,10 @@ struct MappingInfo {
   size_t offset;  // offset into the backed file.
   bool exec;  // true if the mapping has the execute bit set.
   char name[NAME_MAX];
+  // true if all of the mapping is readable. False if any part of it isn't,
+  // such as a PROT_NONE stack guard page. Last, so that initializers listing
+  // the fields above in order still work.
+  bool readable;
 };
 
 struct MappingEntry {

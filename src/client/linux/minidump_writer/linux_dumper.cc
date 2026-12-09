@@ -582,6 +582,7 @@ bool LinuxDumper::EnumerateMappings() {
       const char* i2 = my_read_hex_ptr(&end_addr, i1 + 1);
       if (*i2 == ' ') {
         bool exec = (*(i2 + 3) == 'x');
+        bool readable = (*(i2 + 1) == 'r');
         bool is_padding = (my_memcmp(i2, " ---p ", 6) == 0);
         const char* i3 = my_read_hex_ptr(&offset, i2 + 6 /* skip ' rwxp ' */);
         if (*i3 == ' ') {
@@ -610,6 +611,7 @@ bool LinuxDumper::EnumerateMappings() {
                 module->system_mapping_info.end_addr = end_addr;
                 module->size = end_addr - module->start_addr;
                 module->exec |= exec;
+                module->readable &= readable;
                 line_reader->PopLine(line_len);
                 continue;
               }
@@ -620,6 +622,7 @@ bool LinuxDumper::EnumerateMappings() {
                   module->name[0] != '\0') {
                 module->system_mapping_info.end_addr = end_addr;
                 module->size = end_addr - module->start_addr;
+                module->readable &= readable;
                 line_reader->PopLine(line_len);
                 continue;
               }
@@ -634,6 +637,7 @@ bool LinuxDumper::EnumerateMappings() {
           module->size = end_addr - start_addr;
           module->offset = offset;
           module->exec = exec;
+          module->readable = readable;
           if (name != nullptr) {
             const unsigned l = my_strlen(name);
             if (l < sizeof(module->name))
@@ -777,6 +781,39 @@ void LinuxDumper::LatePostprocessMappings() {
 
 #endif  // __ANDROID__
 
+// The guard area below a stack is unmapped below the main thread's stack, a
+// PROT_NONE mapping below a thread's, or (glibc 2.42 and later) a
+// MADV_GUARD_INSTALL guard page that /proc/<pid>/maps doesn't show. It has
+// been 1 MiB in size since Linux 4.12, a single page before that.
+uintptr_t LinuxDumper::SkipGuardPages(uintptr_t page,
+                                      const MappingInfo** mapping) {
+  static const uintptr_t kMaxGuardGap = 1024 * 1024;
+  const uintptr_t page_size = getpagesize();
+  const uintptr_t last_page =
+      page > UINTPTR_MAX - kMaxGuardGap ? UINTPTR_MAX : page + kMaxGuardGap;
+
+  for (;;) {
+    const MappingInfo* candidate =
+        FindMapping(reinterpret_cast<const void*>(page));
+    // Actually read the page too: permissions can't show a MADV_GUARD_INSTALL
+    // guard page. Neither check is enough alone, as ptrace can read a
+    // PROT_NONE page.
+    if (MayBeStack(candidate) &&
+        IsReadable(pid_, reinterpret_cast<const void*>(page))) {
+      *mapping = candidate;
+      return page;
+    }
+    // Look upwards, as the stack grows downwards.
+    if (page > last_page - page_size)
+      return 0;
+    page += page_size;
+  }
+}
+
+bool LinuxDumper::MayBeStack(const MappingInfo* mapping) {
+  return mapping && mapping->readable;
+}
+
 // Get information about the stack, given the stack pointer. We don't try to
 // walk the stack since we might not have all the information needed to do
 // unwind. So we just grab, up to, 32k of stack.
@@ -785,13 +822,17 @@ bool LinuxDumper::GetStackInfo(const void** stack, size_t* stack_len,
   // Move the stack pointer to the bottom of the page that it's in.
   const uintptr_t page_size = getpagesize();
 
-  uint8_t* const stack_pointer =
+  uint8_t* stack_pointer =
       reinterpret_cast<uint8_t*>(int_stack_pointer & ~(page_size - 1));
 
   // The number of bytes of stack which we try to capture.
   static const ptrdiff_t kStackToCapture = 32 * 1024;
 
-  const MappingInfo* mapping = FindMapping(stack_pointer);
+  // A stack overflow can leave the stack pointer below the stack, in its
+  // guard area, so start at the first page at or above it that may be stack.
+  const MappingInfo* mapping = nullptr;
+  stack_pointer = reinterpret_cast<uint8_t*>(
+      SkipGuardPages(reinterpret_cast<uintptr_t>(stack_pointer), &mapping));
   if (!mapping)
     return false;
   const ptrdiff_t offset = stack_pointer -

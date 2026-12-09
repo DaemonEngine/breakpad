@@ -122,6 +122,8 @@ class LinuxDumper {
   const wasteful_vector<elf_aux_val_t>& auxv() { return auxv_; }
 
   // Find a block of memory to take as the stack given the top of stack pointer.
+  // After a stack overflow the stack pointer can be in the guard area below
+  // the stack; the block then starts at the stack, above the stack pointer.
   //   stack: (output) the lowest address in the memory area
   //   stack_len: (output) the length of the memory area
   //   stack_top: the current top of the stack
@@ -159,6 +161,13 @@ class LinuxDumper {
   // starting from |src|, into |dest|. Returns true on success.
   virtual bool CopyFromProcess(void* dest, pid_t child, const void* src,
                                size_t length) = 0;
+
+  // Returns true if the word at |address| in process |child| can be read.
+  // A mapping's permissions don't settle this: glibc 2.42 and later make
+  // thread stack guard pages with madvise(MADV_GUARD_INSTALL), which don't
+  // appear in /proc/<pid>/maps, so a guard page can sit inside a mapping
+  // listed as readable.
+  virtual bool IsReadable(pid_t child, const void* address) = 0;
 
   // Builds a proc path for a certain pid for a node (/proc/<pid>/<node>).
   // |path| is a character array of at least NAME_MAX bytes to return the
@@ -264,6 +273,17 @@ class LinuxDumper {
 
   // Info from /proc/<pid>/auxv
   wasteful_vector<elf_aux_val_t> auxv_;
+
+ private:
+  // Returns the first page at or above |page|, and at most 1 MiB above it,
+  // that may be part of a stack, setting |*mapping| to the mapping holding it.
+  // Returns 0 if there is none. Follows skip_guard_pages() in Mozilla's
+  // minidump-writer (src/linux/minidump_writer/mod.rs).
+  uintptr_t SkipGuardPages(uintptr_t page, const MappingInfo** mapping);
+
+  // Returns true if |mapping| is listed as readable. Follows may_be_stack() in
+  // Mozilla's minidump-writer.
+  static bool MayBeStack(const MappingInfo* mapping);
 
 #if defined(__ANDROID__)
  private:
