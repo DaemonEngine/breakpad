@@ -787,7 +787,7 @@ void LinuxDumper::LatePostprocessMappings() {
 // been 1 MiB in size since Linux 4.12, a single page before that.
 uintptr_t LinuxDumper::SkipGuardPages(uintptr_t page,
                                       const MappingInfo** mapping) {
-  static const uintptr_t kMaxGuardGap = 1024 * 1024;
+  constexpr uintptr_t kMaxGuardGap = 1024 * 1024;
   const uintptr_t page_size = getpagesize();
   const uintptr_t last_page =
       page > UINTPTR_MAX - kMaxGuardGap ? UINTPTR_MAX : page + kMaxGuardGap;
@@ -811,6 +811,10 @@ uintptr_t LinuxDumper::SkipGuardPages(uintptr_t page,
 }
 
 bool LinuxDumper::MayBeStack(const MappingInfo* mapping) {
+  // We also could use writability or read+write as the test. The important
+  // thing is to differentiate it from inaccessible guard pages.
+  // 'readable' can be inaccurate for file-mapped regions but those
+  // shouldn't be here...
   return mapping && mapping->readable;
 }
 
