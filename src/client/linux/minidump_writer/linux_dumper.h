@@ -162,12 +162,12 @@ class LinuxDumper {
   virtual bool CopyFromProcess(void* dest, pid_t child, const void* src,
                                size_t length) = 0;
 
-  // Returns true if the word at |address| in process |child| can be read.
+  // Returns true if the word at |address| can be read.
   // A mapping's permissions don't settle this: glibc 2.42 and later make
   // thread stack guard pages with madvise(MADV_GUARD_INSTALL), which don't
   // appear in /proc/<pid>/maps, so a guard page can sit inside a mapping
   // listed as readable.
-  virtual bool IsReadable(pid_t child, const void* address) = 0;
+  virtual bool IsReadable(const void* address) = 0;
 
   // Builds a proc path for a certain pid for a node (/proc/<pid>/<node>).
   // |path| is a character array of at least NAME_MAX bytes to return the

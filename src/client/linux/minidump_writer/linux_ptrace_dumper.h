@@ -62,7 +62,7 @@ class LinuxPtraceDumper : public LinuxDumper {
   // Tries to read the word at |address| with ptrace. Note that ptrace can
   // read a PROT_NONE page (it reads as zeros), so this doesn't replace
   // checking the mapping's permissions.
-  virtual bool IsReadable(pid_t child, const void* address);
+  virtual bool IsReadable(const void* address);
 
   // Implements LinuxDumper::GetThreadInfoByIndex().
   // Reads information about the |index|-th thread of |threads_|.

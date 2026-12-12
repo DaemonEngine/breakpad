@@ -799,7 +799,7 @@ uintptr_t LinuxDumper::SkipGuardPages(uintptr_t page,
     // guard page. Neither check is enough alone, as ptrace can read a
     // PROT_NONE page.
     if (MayBeStack(candidate) &&
-        IsReadable(pid_, reinterpret_cast<const void*>(page))) {
+        IsReadable(reinterpret_cast<const void*>(page))) {
       *mapping = candidate;
       return page;
     }

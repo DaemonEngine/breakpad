@@ -76,7 +76,7 @@ class LinuxCoreDumper : public LinuxDumper {
 
   // Implements LinuxDumper::IsReadable().
   // Returns true if the core dump holds the byte at |address|.
-  virtual bool IsReadable(pid_t child, const void* address);
+  virtual bool IsReadable(const void* address);
 
   // Implements LinuxDumper::GetThreadInfoByIndex().
   // Reads information about the |index|-th thread of |threads_|.

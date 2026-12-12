@@ -185,9 +185,9 @@ bool LinuxPtraceDumper::CopyFromProcess(void* dest, pid_t child,
   return true;
 }
 
-bool LinuxPtraceDumper::IsReadable(pid_t child, const void* address) {
+bool LinuxPtraceDumper::IsReadable(const void* address) {
   unsigned long word;
-  return sys_ptrace(PTRACE_PEEKDATA, child, const_cast<void*>(address),
+  return sys_ptrace(PTRACE_PEEKDATA, pid_, const_cast<void*>(address),
                     &word) != -1;
 }
 

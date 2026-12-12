@@ -98,7 +98,7 @@ bool LinuxCoreDumper::CopyFromProcess(void* dest, pid_t child,
   return true;
 }
 
-bool LinuxCoreDumper::IsReadable(pid_t child, const void* address) {
+bool LinuxCoreDumper::IsReadable(const void* address) {
   uint8_t byte;
   return core_.CopyData(&byte, reinterpret_cast<ElfCoreDump::Addr>(address),
                         sizeof(byte));
